@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Smart Food Redistribution Network</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- Header Bar -->
+  <header class="navbar">
+    <div class="nav-brand">
+      <div class="brand-icon">🍲</div>
+      <div class="brand-text">
+        <h1>Smart Food Redistribution</h1>
+        <p class="subtitle">Real-time Simulation & Greedy Matching System</p>
+      </div>
+    </div>
+    <div class="nav-clock-panel">
+      <div class="clock-label">Simulation Clock</div>
+      <div class="clock-display" id="clock-display">Day 1, 14:00</div>
+      <div class="clock-raw" id="clock-raw">T = 0 mins</div>
+    </div>
+  </header>
+
+  <!-- Notification Banner -->
+  <div id="alert-banner" class="alert-banner hidden"></div>
+
+  <!-- Main Container -->
+  <div class="container">
+    <!-- Tabs Navigation -->
+    <nav class="tabs-nav">
+      <button class="tab-btn active" data-tab="tab-dashboard">
+        <span class="tab-icon">📊</span> Dashboard
+      </button>
+      <button class="tab-btn" data-tab="tab-register">
+        <span class="tab-icon">📝</span> Register
+      </button>
+      <button class="tab-btn" data-tab="tab-smart-match">
+        <span class="tab-icon">⚡</span> Smart Match
+      </button>
+      <button class="tab-btn" data-tab="tab-map">
+        <span class="tab-icon">🗺️</span> Map
+      </button>
+      <button class="tab-btn" data-tab="tab-donations">
+        <span class="tab-icon">📦</span> Donations
+        <span class="badge-count" id="count-donations">0</span>
+      </button>
+      <button class="tab-btn" data-tab="tab-receivers">
+        <span class="tab-icon">🏢</span> Receivers
+        <span class="badge-count" id="count-receivers">0</span>
+      </button>
+      <button class="tab-btn" data-tab="tab-volunteers">
+        <span class="tab-icon">🚴</span> Volunteers
+        <span class="badge-count" id="count-volunteers">0</span>
+      </button>
+      <button class="tab-btn" data-tab="tab-deliveries">
+        <span class="tab-icon">🚚</span> Deliveries
+        <span class="badge-count" id="count-deliveries">0</span>
+      </button>
+      <button class="tab-btn" data-tab="tab-donors">
+        <span class="tab-icon">🤝</span> Donors
+        <span class="badge-count" id="count-donors">0</span>
+      </button>
+      <button class="tab-btn" data-tab="tab-log">
+        <span class="tab-icon">📜</span> Event Log
+        <span class="badge-count" id="count-log">0</span>
+      </button>
+    </nav>
+
+    <!-- Tab 1: Dashboard -->
+    <section id="tab-dashboard" class="tab-pane active">
+      <!-- Quick Controls Card -->
+      <div class="card control-card">
+        <div class="card-header">
+          <h2>⏱️ Simulation Clock Controls</h2>
+          <button id="btn-reset-demo" class="btn btn-outline-danger btn-sm">🔄 Reset Demo Data</button>
+        </div>
+        <div class="control-grid">
+          <div class="control-group">
+            <label>Quick Advance:</label>
+            <div class="btn-group">
+              <button class="btn btn-secondary btn-advance-quick" data-minutes="15">+15 mins</button>
+              <button class="btn btn-secondary btn-advance-quick" data-minutes="30">+30 mins</button>
+              <button class="btn btn-secondary btn-advance-quick" data-minutes="60">+60 mins</button>
+            </div>
+          </div>
+          <div class="control-group">
+            <label for="custom-advance-input">Custom Advance:</label>
+            <div class="input-inline">
+              <input type="number" id="custom-advance-input" min="1" max="1440" placeholder="Minutes" value="45">
+              <button id="btn-advance-custom" class="btn btn-primary">Advance</button>
+            </div>
+          </div>
+          <div class="control-group">
+            <label>Event-Driven Jump:</label>
+            <button id="btn-advance-next" class="btn btn-accent">⚡ Jump to Next Event</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Stats Metrics Grid -->
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-icon icon-blue">📦</div>
+          <div class="stat-info">
+            <div class="stat-value" id="stat-donations">0</div>
+            <div class="stat-label">Total Donations</div>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon icon-green">🥗</div>
+          <div class="stat-info">
+            <div class="stat-value" id="stat-delivered">0.0 kg</div>
+            <div class="stat-label">Delivered Food</div>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon icon-red">⚠️</div>
+          <div class="stat-info">
+            <div class="stat-value" id="stat-wasted">0.0 kg</div>
+            <div class="stat-label">Wasted Food</div>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon icon-amber">🚚</div>
+          <div class="stat-info">
+            <div class="stat-value" id="stat-active-deliveries">0</div>
+            <div class="stat-label">Active Deliveries</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Dashboard Double Column -->
+      <div class="dashboard-columns">
+        <!-- Most Urgent Donation Card -->
+        <div class="card urgent-card">
+          <div class="card-header">
+            <h3>🚨 Most Urgent Food Donation</h3>
+            <span class="badge badge-urgent">Priority Queue Top</span>
+          </div>
+          <div id="urgent-donation-content" class="urgent-content">
+            <div class="urgent-placeholder">Loading priority heap...</div>
+          </div>
+        </div>
+
+        <!-- Recent Events Quick Feed -->
+        <div class="card recent-events-card">
+          <div class="card-header">
+            <h3>📜 Recent Simulation Events</h3>
+            <span class="badge badge-info">Latest 5</span>
+          </div>
+          <div id="recent-events-list" class="recent-events-list">
+            <div class="text-muted">No events recorded yet.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Stage 7: Waiting Queue Card -->
+      <div class="card waiting-queue-card" style="margin-top: 1.5rem;">
+        <div class="card-header" style="flex-wrap: wrap; gap: 0.75rem;">
+          <div style="display: flex; align-items: center; gap: 0.6rem;">
+            <h3>⏳ FIFO Waiting Queue</h3>
+            <span id="waiting-queue-count-badge" class="badge badge-info">0 waiting</span>
+          </div>
+          <div class="waiting-queue-controls">
+            <label class="toggle-switch-label" for="toggle-automatch">
+              <input type="checkbox" id="toggle-automatch" />
+              <span>Auto-Match</span>
+            </label>
+            <button id="btn-retry-waiting" class="btn btn-primary btn-sm">Retry now</button>
+          </div>
+        </div>
+        <div id="dashboard-waiting-queue" class="waiting-queue-list">
+          <div class="empty-state">Waiting queue is empty.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tab 2: Registration Forms -->
+    <section id="tab-register" class="tab-pane">
+      <div class="registration-grid">
+        <!-- 1. Donor Registration Form -->
+        <div class="card form-card">
+          <div class="card-header">
+            <h3>🤝 Register Food Donor</h3>
+            <span class="badge badge-info">ID: D###</span>
+          </div>
+          <div class="card-body">
+            <div id="donor-feedback" class="form-feedback hidden"></div>
+            <form id="form-register-donor">
+              <div class="form-group">
+                <label for="donor-name">Donor / Facility Name <span class="required">*</span></label>
+                <input type="text" id="donor-name" class="form-control" placeholder="e.g. City Bakery" maxlength="50" required>
+              </div>
+              <div class="form-group">
+                <label for="donor-phone">Phone Number (10 digits) <span class="required">*</span></label>
+                <input type="tel" id="donor-phone" class="form-control" placeholder="e.g. 9876543210" maxlength="10" required>
+              </div>
+              <div class="form-group">
+                <label for="donor-location">Location Node <span class="required">*</span></label>
+                <select id="donor-location" class="form-control" required>
+                  <option value="">Select location...</option>
+                </select>
+              </div>
+              <button type="submit" id="btn-submit-donor" class="btn btn-primary w-100">Register Donor</button>
+            </form>
+          </div>
+        </div>
+
+        <!-- 2. Receiver Registration Form -->
+        <div class="card form-card">
+          <div class="card-header">
+            <h3>🏢 Register Beneficiary Receiver</h3>
+            <span class="badge badge-info">ID: R###</span>
+          </div>
+          <div class="card-body">
+            <div id="receiver-feedback" class="form-feedback hidden"></div>
+            <form id="form-register-receiver">
+              <div class="form-row">
+                <div class="form-group flex-1">
+                  <label for="receiver-type">Receiver Type <span class="required">*</span></label>
+                  <select id="receiver-type" class="form-control" required>
+                    <option value="NGO">NGO</option>
+                    <option value="Community Kitchen">Community Kitchen</option>
+                    <option value="Street Spot">Street Spot</option>
+                  </select>
+                </div>
+                <div class="form-group flex-1">
+                  <label for="receiver-priority">Need Priority <span class="required">*</span></label>
+                  <select id="receiver-priority" class="form-control" required>
+                    <option value="1">Normal (1)</option>
+                    <option value="2">High (2)</option>
+                    <option value="3">Emergency (3)</option>
+                  </select>
+                </div>
+              </div>
+              <div class="form-group">
+                <label for="receiver-name">Organization / Spot Name <span class="required">*</span></label>
+                <input type="text" id="receiver-name" class="form-control" placeholder="e.g. Care Shelter" maxlength="50" required>
+              </div>
+              <div class="form-row">
+                <div class="form-group flex-1">
+                  <label for="receiver-phone">Phone (10 digits) <span class="required">*</span></label>
+                  <input type="tel" id="receiver-phone" class="form-control" placeholder="e.g. 9876543212" maxlength="10" required>
+                </div>
+                <div class="form-group flex-1">
+                  <label for="receiver-location">Location Node <span class="required">*</span></label>
+                  <select id="receiver-location" class="form-control" required>
+                    <option value="">Select location...</option>
+                  </select>
+                </div>
+              </div>
+              <div class="form-row">
+                <div class="form-group flex-1">
+                  <label for="receiver-food-type">Food Type Needed <span class="required">*</span></label>
+                  <input type="text" id="receiver-food-type" class="form-control" placeholder="e.g. Rice, Bread" required>
+                </div>
+                <div class="form-group flex-1">
+                  <label for="receiver-qty">Required (kg, min 2) <span class="required">*</span></label>
+                  <input type="number" id="receiver-qty" class="form-control" min="2" step="0.5" placeholder="Min 2 kg" required>
+                </div>
+              </div>
+              <button type="submit" id="btn-submit-receiver" class="btn btn-primary w-100">Register Receiver</button>
+            </form>
+          </div>
+        </div>
+
+        <!-- 3. Volunteer Registration Form -->
+        <div class="card form-card">
+          <div class="card-header">
+            <h3>🚴 Register Volunteer</h3>
+            <span class="badge badge-info">ID: V###</span>
+          </div>
+          <div class="card-body">
+            <div id="volunteer-feedback" class="form-feedback hidden"></div>
+            <form id="form-register-volunteer">
+              <div class="form-group">
+                <label for="volunteer-name">Volunteer Full Name <span class="required">*</span></label>
+                <input type="text" id="volunteer-name" class="form-control" placeholder="e.g. Alex Kumar" maxlength="50" required>
+              </div>
+              <div class="form-group">
+                <label for="volunteer-phone">Phone Number (10 digits) <span class="required">*</span></label>
+                <input type="tel" id="volunteer-phone" class="form-control" placeholder="e.g. 9876543214" maxlength="10" required>
+              </div>
+              <div class="form-group">
+                <label for="volunteer-location">Starting Location Node <span class="required">*</span></label>
+                <select id="volunteer-location" class="form-control" required>
+                  <option value="">Select location...</option>
+                </select>
+              </div>
+              <button type="submit" id="btn-submit-volunteer" class="btn btn-primary w-100">Register Volunteer</button>
+            </form>
+          </div>
+        </div>
+
+        <!-- 4. Donation Registration Form -->
+        <div class="card form-card">
+          <div class="card-header">
+            <h3>📦 Register Food Donation</h3>
+            <span class="badge badge-info">ID: F###</span>
+          </div>
+          <div class="card-body">
+            <div id="donation-feedback" class="form-feedback hidden"></div>
+            <form id="form-register-donation">
+              <div class="form-group">
+                <label for="donation-donor">Donor <span class="required">*</span></label>
+                <select id="donation-donor" class="form-control" required>
+                  <option value="">Select donor...</option>
+                </select>
+              </div>
+              <div class="form-row">
+                <div class="form-group flex-1">
+                  <label for="donation-food-type">Food Type <span class="required">*</span></label>
+                  <input type="text" id="donation-food-type" class="form-control" placeholder="e.g. Rice, Curry" required>
+                </div>
+                <div class="form-group flex-1">
+                  <label for="donation-qty">Quantity (kg, min 2) <span class="required">*</span></label>
+                  <input type="number" id="donation-qty" class="form-control" min="2" step="0.5" placeholder="Min 2 kg" required>
+                </div>
+              </div>
+              <div class="form-group">
+                <label for="donation-expiry-mins">Expiry Minutes From Now <span class="required">*</span></label>
+                <div class="input-inline">
+                  <input type="number" id="donation-expiry-mins" class="form-control" min="1" placeholder="Minutes" value="180" required>
+                  <div class="btn-group">
+                    <button type="button" class="btn btn-secondary btn-sm btn-expiry-quick" data-mins="60">+60m</button>
+                    <button type="button" class="btn btn-secondary btn-sm btn-expiry-quick" data-mins="120">+120m</button>
+                    <button type="button" class="btn btn-secondary btn-sm btn-expiry-quick" data-mins="300">+300m</button>
+                  </div>
+                </div>
+                <div id="donation-expiry-preview" class="expiry-live-preview">Expires: Day 1, 17:00</div>
+              </div>
+              <div class="form-group">
+                <label class="checkbox-container">
+                  <input type="checkbox" id="donation-ready-to-eat">
+                  <span class="checkbox-label">Ready-to-Eat Food (cooked meal)</span>
+                </label>
+                <div class="form-hint">💡 Street Spots only accept ready-to-eat food.</div>
+              </div>
+              <button type="submit" id="btn-submit-donation" class="btn btn-primary w-100">Register Donation</button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tab 3: Donations -->
+    <section id="tab-donations" class="tab-pane">
+      <div class="card">
+        <div class="card-header">
+          <h2>📦 Registered Food Donations</h2>
+          <span class="text-muted">Min-Heap Expiry Priority</span>
+        </div>
+        <div class="table-responsive">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Donor</th>
+                <th>Food Type</th>
+                <th>Total (kg)</th>
+                <th>Remaining (kg)</th>
+                <th>Expiry Time &amp; Countdown</th>
+                <th>Ready to Eat?</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="table-donations-body">
+              <tr><td colspan="8" class="text-center">Loading donations...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tab 3: Receivers -->
+    <section id="tab-receivers" class="tab-pane">
+      <div class="card">
+        <div class="card-header">
+          <h2>🏢 Beneficiary Receivers</h2>
+          <span class="text-muted">Sorted by Receiver ID</span>
+        </div>
+        <div class="table-responsive">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Organization Name</th>
+                <th>Type</th>
+                <th>Location</th>
+                <th>Food Needed</th>
+                <th>Remaining / Required Need</th>
+                <th>Need Priority</th>
+                <th>Contact</th>
+              </tr>
+            </thead>
+            <tbody id="table-receivers-body">
+              <tr><td colspan="8" class="text-center">Loading receivers...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tab 4: Volunteers -->
+    <section id="tab-volunteers" class="tab-pane">
+      <div class="card">
+        <div class="card-header">
+          <h2>🚴 Volunteer Network</h2>
+          <span class="text-muted">Sorted by Volunteer ID</span>
+        </div>
+        <div class="table-responsive">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Volunteer Name</th>
+                <th>Phone</th>
+                <th>Current Location</th>
+                <th>Availability</th>
+                <th>Available At</th>
+              </tr>
+            </thead>
+            <tbody id="table-volunteers-body">
+              <tr><td colspan="6" class="text-center">Loading volunteers...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tab 5: Deliveries -->
+    <section id="tab-deliveries" class="tab-pane">
+      <div class="card">
+        <div class="card-header">
+          <h2>🚚 Delivery Dispatch Tracking</h2>
+          <span class="text-muted">Event-Driven Progression</span>
+        </div>
+        <div class="table-responsive">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Delivery ID</th>
+                <th>Donation</th>
+                <th>Receiver</th>
+                <th>Volunteer</th>
+                <th>Quantity</th>
+                <th>Status</th>
+                <th>Delivery Timeline</th>
+                <th>Times</th>
+              </tr>
+            </thead>
+            <tbody id="table-deliveries-body">
+              <tr><td colspan="8" class="text-center">Loading deliveries...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tab 6: Donors -->
+    <section id="tab-donors" class="tab-pane">
+      <div class="card">
+        <div class="card-header">
+          <h2>🤝 Registered Donors</h2>
+          <span class="text-muted">Sorted by Donor ID</span>
+        </div>
+        <div class="table-responsive">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Donor ID</th>
+                <th>Name / Facility</th>
+                <th>Phone</th>
+                <th>Location Node</th>
+              </tr>
+            </thead>
+            <tbody id="table-donors-body">
+              <tr><td colspan="4" class="text-center">Loading donors...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tab 7: Event Log -->
+    <section id="tab-log" class="tab-pane">
+      <div class="card">
+        <div class="card-header">
+          <h2>📜 Complete Simulation Event Log</h2>
+          <button id="btn-refresh-log" class="btn btn-secondary btn-sm">Refresh Feed</button>
+        </div>
+        <div id="full-event-log" class="event-log-container">
+          <div class="text-muted">No events logged yet.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tab 8: Smart Match -->
+    <section id="tab-smart-match" class="tab-pane">
+      <div class="card control-card">
+        <div class="card-header">
+          <h2>⚡ Greedy Smart Match &amp; Allocation</h2>
+          <span class="badge badge-info">40% Priority &bull; 35% Qty Fit &bull; 25% Closeness</span>
+        </div>
+        <div class="smart-match-controls">
+          <div class="form-group flex-1" style="margin-bottom: 0;">
+            <label for="allocate-donation-select">Target Donation (Optional):</label>
+            <select id="allocate-donation-select" class="form-control">
+              <option value="">Auto — Most Urgent Donation (Min-Heap)</option>
+            </select>
+          </div>
+          <div class="smart-match-btn-wrap">
+            <button id="btn-allocate-smart" class="btn btn-primary">⚡ Allocate most urgent donation</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="smart-match-results" class="smart-match-results">
+        <div class="card">
+          <div class="text-muted" style="padding: 1rem 0;">
+            Click <strong>Allocate most urgent donation</strong> above to run greedy matching and view the step-by-step score breakdown and trace.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tab 9: Map -->
+    <section id="tab-map" class="tab-pane">
+      <div class="card control-card">
+        <div class="card-header">
+          <h2>🗺️ City Road Network (Dijkstra Shortest Path)</h2>
+          <span class="text-muted">Click any delivery row in Deliveries tab to highlight its route</span>
+        </div>
+        <div class="map-controls">
+          <div class="form-group" style="margin-bottom: 0; min-width: 150px;">
+            <label for="map-from-select">From Location</label>
+            <select id="map-from-select" class="form-control">
+              <option value="">Select...</option>
+            </select>
+          </div>
+          <div class="form-group" style="margin-bottom: 0; min-width: 150px;">
+            <label for="map-to-select">To Location</label>
+            <select id="map-to-select" class="form-control">
+              <option value="">Select...</option>
+            </select>
+          </div>
+          <div class="map-btn-group">
+            <button id="btn-find-route" class="btn btn-primary">Find Route</button>
+            <button id="btn-clear-route" class="btn btn-secondary">Clear Highlight</button>
+          </div>
+        </div>
+        <div id="map-route-info" class="map-route-info hidden"></div>
+      </div>
+
+      <div class="card">
+        <div class="map-legend">
+          <span class="legend-item"><span class="legend-dot dot-donor"></span> Donor (D)</span>
+          <span class="legend-item"><span class="legend-dot dot-receiver"></span> Receiver (R)</span>
+          <span class="legend-item"><span class="legend-dot dot-volunteer"></span> Volunteer (V)</span>
+          <span class="legend-item"><span class="legend-line line-pickup"></span> Pickup / Route</span>
+          <span class="legend-item"><span class="legend-line line-delivery"></span> Delivery Leg</span>
+        </div>
+        <div class="svg-map-container">
+          <svg id="network-map-svg" viewBox="0 0 860 440" class="network-map-svg" xmlns="http://www.w3.org/2000/svg"></svg>
+        </div>
+      </div>
+    </section>
+
+  </div>
+
+  <footer class="footer">
+    Smart Food Redistribution Network &bull; C++ Backend (httplib &amp; nlohmann/json) &bull; Offline Vanilla Frontend
+  </footer>
+
+  <script src="app.js?v=10"></script>
+</body>
+</html>
